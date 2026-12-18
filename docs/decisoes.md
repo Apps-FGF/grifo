@@ -8,4 +8,8 @@
 | 18/12/2026 | Coleções prontas (Estudos, Trabalho, Leituras, Ideias, Pessoal) | Mesmo padrão das categorias prontas do G+iro: o app já nasce útil |
 | 18/12/2026 | Busca local, sem acento e por todas as palavras | Os dados já estão no aparelho; não precisa de servidor |
 | 18/12/2026 | "Para relembrar" sorteia um grifo por dia (a partir de 3 grifos com texto) | Primeiro passo simples para rever o que foi guardado |
+| 18/12/2026 | (0.2.0) Um botão só, Novo grifo | Pedido do Fernando: o tipo já é escolhido dentro do formulário |
+| 18/12/2026 | (0.2.0) Texto por último no formulário, com barra de formatação | Pedido do Fernando. Opções escolhidas por ele: 1, 2, 3, 5 a 15; como precisou de duas linhas, entraram também desfazer e limpar |
+| 18/12/2026 | (0.2.0) Texto guardado em Markdown, editor visual | Continua legível na planilha do Drive e não precisa de biblioteca externa; quem usa vê o texto já formatado |
+| 18/12/2026 | (0.2.0) Colar traz só o texto | Evita trazer estilos e HTML de sites para dentro do grifo |
 | 18/12/2026 | Botões principais com texto preto sobre o azul | Contraste maior que branco sobre `#4a7bf7`; mesmo padrão do G/inga e G+iro |

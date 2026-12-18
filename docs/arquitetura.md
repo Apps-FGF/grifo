@@ -8,6 +8,7 @@ Mesma base do G/inga e do G+iro: PWA em HTML/CSS/JS puro, sem build, sem servido
 | --- | --- |
 | `index.html` | Telas (entrar, boas-vindas, Início, Biblioteca, Cadastros, Perfil), folha que sobe de baixo e ícones em `<symbol>` |
 | `app.js` | Toda a lógica: login, sincronização com o Drive, cadastros, grifos, busca |
+| `texto-rico.js` | Editor do texto (barra de formatação, `contenteditable`) e conversão Markdown ↔ HTML. O HTML é sempre gerado a partir do Markdown escapado, só com as tags conhecidas |
 | `styles.css` | Tema escuro da família com o azul do G_rifo (seção "G_rifo" no fim) |
 | `config.js` | ID do cliente Google (o mesmo dos outros apps). Vazio = só "sem conta" |
 | `sw.js` | Service worker: offline e aviso de nova versão (trocar `CACHE` a cada versão) |
@@ -29,4 +30,5 @@ Mesma base do G/inga e do G+iro: PWA em HTML/CSS/JS puro, sem build, sem servido
 
 - **Novo campo num grifo**: coluna em `TABELAS.Grifos`, campo em `abrirGrifo()`, exibição em `abrirLeitura()`/`itemGrifo()`, busca em `textoDeBusca()`.
 - **Novo cadastro**: aba em `TABELAS` e `CHAVES`, entrada em `CADASTROS` e em `SECOES`, botão na grade do Início.
+- **Nova opção de formatação**: botão em `BOTOES` e ação em `ACOES` (`texto-rico.js`), leitura em `paraHtml()`/`inline()` e gravação em `paraMarkdown()`/`inlineMd()`.
 - **Nova tela**: bloco `data-secao` no `index.html`, entrada em `SECOES`, função `desenharX()` chamada em `desenhar()`.
