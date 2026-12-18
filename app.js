@@ -657,7 +657,6 @@
       seg.classList.add('quatro'); f.appendChild(seg);
       const link = campo(f, 'Link', 'input', { type: 'url', inputmode: 'url', maxlength: 500, placeholder: 'https://…', autocomplete: 'off' }, item.link);
       const tit = campo(f, 'Título (opcional)', 'input', { maxlength: 120, autocomplete: 'off' }, item.titulo);
-      const texto = campo(f, 'Texto', 'textarea', { maxlength: 10000, rows: 6 }, item.texto);
       const duas = el('div', 'duas'); f.appendChild(duas);
       const fonte = campo(duas, 'Fonte', 'select', {});
       const pagina = campo(duas, 'Página ou minuto', 'input', { maxlength: 20, placeholder: 'ex.: 42', autocomplete: 'off' }, item.pagina);
@@ -667,6 +666,8 @@
       const fav = el('label', 'linha-chave'); fav.appendChild(el('span', '', 'Favorito'));
       const chave = el('input', 'chave'); chave.type = 'checkbox'; chave.checked = ehFavorito(item); fav.appendChild(chave); f.appendChild(fav);
       const dica = el('div', 'muted pequeno dica-campo'); f.appendChild(dica);
+      // o texto fica por último
+      const texto = campo(f, 'Texto', 'textarea', { maxlength: 10000, rows: 6 }, item.texto);
 
       // fontes e coleções (mostra a apagada, se o grifo usava)
       function opcoes(sel, lista, nome, atualId, atualNome) {
@@ -743,8 +744,7 @@
       if (!editar) setTimeout(() => (tipo === 'link' ? link : texto).focus(), 80);
     });
   }
-  $('h-nota').onclick = () => abrirGrifo('nota');
-  $('h-grifar').onclick = () => abrirGrifo('citacao');
+  $('h-novo').onclick = () => abrirGrifo('nota');
   $('b-novo').onclick = () => abrirGrifo(['nota', 'citacao', 'link', 'ideia'].indexOf(filtroTipo) >= 0 ? filtroTipo : 'nota');
 
   // texto pronto para colar em outro lugar
@@ -846,7 +846,7 @@
     }
     const ul = $('h-ultimos'); ul.innerHTML = '';
     const ult = estado.grifos.slice().sort(ordemGrifo).slice(0, 5);
-    if (!ult.length) ul.appendChild(el('li', 'vazio', 'Nenhum grifo ainda. Toque em Nota ou Grifar para começar.'));
+    if (!ult.length) ul.appendChild(el('li', 'vazio', 'Nenhum grifo ainda. Toque em Novo grifo para começar.'));
     ult.forEach((g) => ul.appendChild(itemGrifo(g)));
   }
 
