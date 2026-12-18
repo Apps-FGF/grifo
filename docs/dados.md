@@ -14,6 +14,9 @@ Definidos em `TABELAS` no `app.js`. No modo Google, cada tabela é uma aba da pl
 - `tipo` do grifo: `nota`, `citacao`, `link` ou `ideia`.
 - `tipo` da fonte: `livro`, `artigo`, `video`, `podcast`, `curso`, `site` ou `outro`.
 - `fonte` e `colecao` guardam o **nome da época**: renomear ou apagar o cadastro não muda os grifos antigos.
+- `texto`: em **Markdown** (desde a 0.2.0), para continuar legível na planilha:
+  `**negrito**`, `*itálico*`, `++sublinhado++`, `==marca-texto==`, `` `código` ``, `[texto](https://link)`, `{azul}texto{/azul}` (cores: azul, celeste, cinza, vermelho);
+  linhas `# título`, `## subtítulo`, `- item`, `1. item`, `- [ ] tarefa`, `- [x] feita`, `> citação`, `---` e blocos entre ```` ``` ````. Caracteres especiais digitados como texto vão escapados com `\`. Textos da 0.1.0 (sem marcação) continuam iguais.
 - `tags`: texto em minúsculas separado por vírgula (`hábitos, foco`). O app tira `#`, espaços e repetidas.
 - `favorito`: `1` ou `0`.
 - `criado_em`: data do grifo, não muda ao editar. `registrado_em`: data da última alteração (editar = apagar a linha antiga e incluir a nova).

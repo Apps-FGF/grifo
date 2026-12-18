@@ -11,4 +11,4 @@ Documentação versionada junto com o código. A cada versão nova, atualize os 
 | [decisoes.md](decisoes.md) | Decisões tomadas e o porquê de cada uma |
 | [publicar.md](publicar.md) | Como publicar uma versão nova e configurar o Google |
 
-Versão atual: **0.1.0** (18/12/2026).
+Versão atual: **0.2.0** (18/12/2026).

@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VERSAO = '0.1.0';
+  const VERSAO = '0.2.0';
 
   // app travado sem zoom (o iOS ignora user-scalable=no no Safari, então bloqueia o gesto de pinça aqui)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -635,10 +635,13 @@
   const dominio = (link) => { try { return new URL(link).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
   function tituloDe(g) {
     if (g.titulo) return g.titulo;
-    const t = String(g.texto || '').trim().split('\n')[0];
+    const t = plano(g.texto).split('\n')[0];
     if (t) return t.length > 90 ? t.slice(0, 88) + '…' : t;
     return g.link ? dominio(g.link) || g.link : 'Sem título';
   }
+  // texto formatado (Markdown) -> texto simples, para títulos, prévias, busca e cópia
+  const TR = window.GrifoTexto;
+  const plano = (md) => (md ? TR.textoPlano(md) : '');
   const dataDe = (g) => String(g.criado_em || g.registrado_em || '');
   const ordemGrifo = (a, b) => (dataDe(a) < dataDe(b) ? 1 : dataDe(a) > dataDe(b) ? -1 : 0);
   const dataCurta = (isoTxt) => { const d = new Date(isoTxt); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ de /g, ' ').replace('.', ''); };
@@ -667,7 +670,9 @@
       const chave = el('input', 'chave'); chave.type = 'checkbox'; chave.checked = ehFavorito(item); fav.appendChild(chave); f.appendChild(fav);
       const dica = el('div', 'muted pequeno dica-campo'); f.appendChild(dica);
       // o texto fica por último
-      const texto = campo(f, 'Texto', 'textarea', { maxlength: 10000, rows: 6 }, item.texto);
+      const rotTexto = el('div', 'rotulo-campo', 'Texto'); f.appendChild(rotTexto);
+      const editor = TR.montarEditor(item.texto || '', { rotulo: 'Texto', avisar });
+      f.appendChild(editor.caixa);
 
       // fontes e coleções (mostra a apagada, se o grifo usava)
       function opcoes(sel, lista, nome, atualId, atualNome) {
@@ -697,8 +702,8 @@
 
       function ajustar() {
         const d = tipoDe(tipo);
-        texto.previousSibling.textContent = d[4];
-        texto.placeholder = d[5];
+        rotTexto.textContent = d[4]; editor.definirRotulo(d[4]);
+        editor.definirDica(d[5]);
         link.closest('label').firstChild.textContent = tipo === 'link' ? 'Link' : 'Link (opcional)';
         link.closest('label').classList.toggle('escondido', tipo !== 'link' && !link.value);
         tit.placeholder = tipo === 'citacao' ? 'ex.: Sobre pequenos hábitos' : tipo === 'link' ? 'ex.: Artigo sobre memória' : '';
@@ -724,8 +729,9 @@
         const lk = arrumarLink(link.value);
         if (link.value.trim() && !lk) { avisar('Esse link não parece um endereço da internet'); link.focus(); return; }
         if (tipo === 'link' && !lk) { avisar('Cole o link'); link.focus(); return; }
-        const txt = texto.value.replace(/\s+$/, '');
-        if (!txt.trim() && !tit.value.trim() && !lk) { avisar(tipo === 'citacao' ? 'Copie o trecho grifado' : 'Escreva alguma coisa'); texto.focus(); return; }
+        const txt = editor.ler().replace(/\s+$/, '');
+        if (!plano(txt) && !tit.value.trim() && !lk) { avisar(tipo === 'citacao' ? 'Copie o trecho grifado' : 'Escreva alguma coisa'); editor.focar(); return; }
+        if (txt.length > 10000) { avisar('Texto muito longo (máximo de 10 mil caracteres)'); editor.focar(); return; }
         const ft = fontePorId(fonte.value); const cl = colecaoPorId(colecao.value);
         const agora = new Date().toISOString();
         const novo = {
@@ -741,7 +747,7 @@
         salvou(editar ? 'Grifo salvo' : { nota: 'Nota salva', citacao: 'Citação grifada', link: 'Link guardado', ideia: 'Ideia anotada' }[tipo]);
       };
       c.appendChild(f);
-      if (!editar) setTimeout(() => (tipo === 'link' ? link : texto).focus(), 80);
+      if (!editar) setTimeout(() => (tipo === 'link' ? link.focus() : editor.focar()), 80);
     });
   }
   $('h-novo').onclick = () => abrirGrifo('nota');
@@ -751,7 +757,7 @@
   function textoParaCopiar(g) {
     const linhas = [];
     if (g.titulo) linhas.push(g.titulo);
-    if (g.texto) linhas.push(g.tipo === 'citacao' ? '"' + g.texto.trim() + '"' : g.texto.trim());
+    if (g.texto) linhas.push(g.tipo === 'citacao' ? '"' + plano(g.texto) + '"' : plano(g.texto));
     const fonte = nomeFonteDe(g); const ft = fontePorId(g.fonte_id);
     if (fonte) linhas.push('— ' + [ft && ft.autor ? ft.autor : '', fonte, g.pagina ? 'p. ' + g.pagina : ''].filter(Boolean).join(', '));
     if (g.link) linhas.push(g.link);
@@ -773,7 +779,19 @@
       const box = el('div', 'leitura');
       box.appendChild(el('div', 'tipo-rot', d[1] + (ehFavorito(g) ? ' · ★ favorito' : '')));
       if (g.titulo) box.appendChild(el('h2', '', g.titulo));
-      if (g.texto) box.appendChild(el(g.tipo === 'citacao' ? 'blockquote' : 'div', 'corpo', g.texto));
+      if (g.texto) {
+        const corpo = el(g.tipo === 'citacao' ? 'blockquote' : 'div', 'corpo corpo-rico');
+        corpo.innerHTML = TR.paraHtml(g.texto); // paraHtml escapa tudo e só gera as tags do editor
+        // tocar numa tarefa marca ou desmarca (e salva)
+        corpo.addEventListener('click', (e) => {
+          const li = e.target.closest('ul.tarefas > li'); if (!li) return;
+          const novo = Object.assign({}, g, { texto: TR.alternarTarefa(g.texto, Number(li.dataset.n)), registrado_em: new Date().toISOString() });
+          substituirVarios('Grifos', [novo]); g = novo;
+          li.dataset.feito = li.dataset.feito === '1' ? '0' : '1';
+          salvou(li.dataset.feito === '1' ? 'Tarefa feita' : 'Tarefa desmarcada');
+        });
+        box.appendChild(corpo);
+      }
       const meta = el('div', 'meta');
       const ft = fontePorId(g.fonte_id); const fonte = nomeFonteDe(g);
       if (fonte) meta.appendChild(el('span', '', 'Fonte: ' + [fonte, ft && ft.autor ? ft.autor : '', g.pagina ? 'p. ' + g.pagina : ''].filter(Boolean).join(' · ')));
@@ -807,7 +825,7 @@
     const ic = el('span', 'ic-tipo'); ic.innerHTML = '<svg><use href="#i-' + d[3] + '"/></svg>'; li.appendChild(ic);
     const t = el('div', 'item-txt');
     t.appendChild(el('span', 'ml' + (g.tipo === 'citacao' && !g.titulo ? ' citacao' : ''), tituloDe(g)));
-    if (g.titulo && g.texto) t.appendChild(el('span', 'resumo-txt', g.texto));
+    if (g.titulo && plano(g.texto)) t.appendChild(el('span', 'resumo-txt', plano(g.texto)));
     const det = [nomeFonteDe(g), g.tipo === 'link' && !nomeFonteDe(g) ? dominio(g.link) : '', nomeColecaoDe(g), dataCurta(dataDe(g))].filter(Boolean).join(' · ');
     if (det) t.appendChild(el('small', '', det));
     const tg = tagsDe(g);
@@ -828,7 +846,7 @@
       const d = el('div', 'rm ' + cls); d.appendChild(el('small', '', rot)); d.appendChild(el('b', '', String(n))); box.appendChild(d);
     });
     // para relembrar: um grifo com texto, sorteado por dia (o mesmo o dia todo; "Outro" passa para o próximo)
-    const comTexto = estado.grifos.filter((g) => String(g.texto || '').trim()).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const comTexto = estado.grifos.filter((g) => plano(g.texto)).sort((a, b) => (a.id < b.id ? -1 : 1));
     const rb = $('h-relembrar');
     const mostrar = comTexto.length >= 3;
     $('h-rot-relembrar').classList.toggle('escondido', !mostrar); rb.classList.toggle('escondido', !mostrar);
@@ -840,7 +858,7 @@
       const outro = el('button', 'link', 'Outro'); outro.type = 'button';
       outro.onclick = (e) => { e.stopPropagation(); relembrarPasso++; desenharHome(); };
       topo.appendChild(outro); rb.appendChild(topo);
-      rb.appendChild(el('p', 'corpo' + (g.tipo === 'citacao' ? ' citacao' : ''), g.texto));
+      const corpo = el('div', 'corpo corpo-rico' + (g.tipo === 'citacao' ? ' citacao' : '')); corpo.innerHTML = TR.paraHtml(g.texto); rb.appendChild(corpo);
       const fonte = nomeFonteDe(g); rb.appendChild(el('small', '', [fonte, dataCurta(dataDe(g))].filter(Boolean).join(' · ')));
       rb.onclick = () => abrirLeitura(g);
     }
@@ -864,7 +882,7 @@
   // cada palavra da busca precisa aparecer em algum lugar do grifo (sem diferenciar acentos e maiúsculas)
   function textoDeBusca(g) {
     const ft = fontePorId(g.fonte_id);
-    return semAcento([g.titulo, g.texto, nomeFonteDe(g), ft ? ft.autor : '', g.link, nomeColecaoDe(g), g.tags, tipoDe(g.tipo)[1]].join(' '));
+    return semAcento([g.titulo, plano(g.texto), nomeFonteDe(g), ft ? ft.autor : '', g.link, nomeColecaoDe(g), g.tags, tipoDe(g.tipo)[1]].join(' '));
   }
   function filtrados() {
     const termos = semAcento(busca).split(/\s+/).filter(Boolean);

@@ -17,15 +17,16 @@ Um lugar só, rápido no iPhone, para guardar e reencontrar:
 
 Tudo organizado por **fonte**, **coleção** e **tags**, e encontrado pela **busca**.
 
-## V1 (0.1.0)
+## V1 (0.1.0) e 0.2.0
 
 | Tela | O que faz |
 | --- | --- |
 | Entrar | Google (dados no Drive) ou sem conta (nome + PIN, dados no aparelho) |
 | Boas-vindas | Apresenta grifos, fontes, coleções e biblioteca (só no primeiro acesso) |
-| Início | Números do acervo, botões Nota e Grifar, "Para relembrar", últimos grifos, atalhos para Fontes e Coleções |
+| Início | Números do acervo, botão Novo grifo, "Para relembrar", últimos grifos, atalhos para Fontes e Coleções |
 | Biblioteca | Busca, filtros por tipo, favoritos, coleção e tag, lista por mês, nuvem de tags |
-| Leitura | Grifo inteiro, Favoritar, Copiar, Editar |
+| Leitura | Grifo inteiro e formatado, Favoritar, Copiar, Editar, marcar tarefas |
+| Formulário do grifo | Tipo, link, título, fonte e página, coleção, tags, favorito e, por último, o texto com a barra de formatação (0.2.0) |
 | Fontes / Coleções | Cadastros |
 | Perfil | Conta, backup, troca da forma de acesso, sair, versão |
 
