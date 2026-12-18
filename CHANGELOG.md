@@ -1,0 +1,16 @@
+# Changelog
+
+Todas as mudanças do G_rifo, por versão. A versão aparece no Perfil e no nome do cache do `sw.js`.
+
+## 0.1.0 · 18/12/2026
+
+Primeira versão, reconstruída com a mesma estrutura do G/inga e do G+iro.
+
+- Base copiada do G+iro: PWA sem build, entrar com Google (planilha "Grifo - dados" no Drive, só `drive.file`) ou sem conta (nome + PIN no aparelho), troca da forma de acesso, funcionamento offline com fila de sincronização, backup (.csv no Google, .json sem conta), aviso de nova versão.
+- Marca G_rifo: azul `#4a7bf7`, ícone do G sublinhado com a caneta, wordmark G_rifo (só o "_" em azul).
+- Grifos de quatro tipos (nota, citação, link, ideia) com título, texto, fonte, página, link, coleção, tags e favorito.
+- Cadastro de fontes (livro, artigo, vídeo, podcast, curso, site, outro) e de coleções (5 prontas, editáveis).
+- Início com números do acervo, "Para relembrar" e últimos grifos.
+- Biblioteca com busca, filtros por tipo, favoritos, coleção e tags.
+- Tela de leitura com Favoritar, Copiar e Editar.
+- Política de privacidade e termos de uso do G_rifo.
