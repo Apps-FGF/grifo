@@ -146,12 +146,14 @@
 
   <!-- ===== Biblioteca (busca e filtros) ===== -->
   <div data-secao="biblioteca" class="escondido">
-    <div class="busca"><svg><use href="#i-busca"/></svg><input type="search" id="b-busca" placeholder="Buscar em tudo" autocomplete="off" enterkeyhint="search"></div>
+    <div class="busca"><svg><use href="#i-busca"/></svg><input type="search" id="b-busca" placeholder="Buscar por palavra-chave" aria-label="Buscar por palavra-chave" autocomplete="off" enterkeyhint="search"></div>
+    <p class="dica-busca muted pequeno">Busca no título, no texto, na fonte, no autor, nas tags e no link. Use "aspas" para uma frase exata e #tag para filtrar por tag.</p>
     <div class="escolhas filtros-tipo" id="b-tipos"></div>
-    <div class="filtros-linha">
+    <div class="duas filtros-duas">
+      <select id="b-tag" aria-label="Tag"></select>
       <select id="b-colecao" aria-label="Coleção"></select>
-      <button class="link escondido" type="button" id="b-limpar">Limpar filtros</button>
     </div>
+    <button class="link escondido limpar-filtros" type="button" id="b-limpar">Limpar filtros</button>
     <button class="primario largo com-icone espaco-cima" type="button" id="b-novo"><svg><use href="#i-mais"/></svg>Novo grifo</button>
     <p class="contagem" id="b-contagem"></p>
     <div id="b-lista"></div>

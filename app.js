@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VERSAO = '0.2.0';
+  const VERSAO = '0.3.0';
 
   // app travado sem zoom (o iOS ignora user-scalable=no no Safari, então bloqueia o gesto de pinça aqui)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -824,12 +824,12 @@
     const li = el('li', 'item-clica grifo');
     const ic = el('span', 'ic-tipo'); ic.innerHTML = '<svg><use href="#i-' + d[3] + '"/></svg>'; li.appendChild(ic);
     const t = el('div', 'item-txt');
-    t.appendChild(el('span', 'ml' + (g.tipo === 'citacao' && !g.titulo ? ' citacao' : ''), tituloDe(g)));
-    if (g.titulo && plano(g.texto)) t.appendChild(el('span', 'resumo-txt', plano(g.texto)));
+    t.appendChild(destacar(el('span', 'ml' + (g.tipo === 'citacao' && !g.titulo ? ' citacao' : '')), tituloDe(g)));
+    if (g.titulo && plano(g.texto)) t.appendChild(destacar(el('span', 'resumo-txt'), trechoCom(plano(g.texto))));
     const det = [nomeFonteDe(g), g.tipo === 'link' && !nomeFonteDe(g) ? dominio(g.link) : '', nomeColecaoDe(g), dataCurta(dataDe(g))].filter(Boolean).join(' · ');
     if (det) t.appendChild(el('small', '', det));
     const tg = tagsDe(g);
-    if (tg.length) { const b = el('div', 'tags'); tg.slice(0, 4).forEach((x) => b.appendChild(el('span', '', '#' + x))); t.appendChild(b); }
+    if (tg.length) { const b = el('div', 'tags'); tg.slice(0, 4).forEach((x) => b.appendChild(el('span', x === filtroTag || buscaAtual.tags.indexOf(x) >= 0 ? 'tag-ativa' : '', '#' + x))); t.appendChild(b); }
     li.appendChild(t);
     if (ehFavorito(g)) li.appendChild(el('span', 'estrela-mini', '★'));
     li.onclick = () => abrirLeitura(g);
@@ -877,6 +877,49 @@
   let buscaTimer;
   $('b-busca').addEventListener('input', () => { clearTimeout(buscaTimer); buscaTimer = setTimeout(() => { busca = $('b-busca').value; desenhar(); }, 120); });
   $('b-colecao').onchange = () => { filtroColecao = $('b-colecao').value; desenhar(); };
+  $('b-tag').onchange = () => { filtroTag = $('b-tag').value; desenhar(); };
+
+  // lê a busca: palavras soltas, "frases entre aspas" e #tags. Tudo sem acento e em minúsculas.
+  let buscaAtual = { termos: [], tags: [] };
+  function lerBusca(txt) {
+    const r = { termos: [], tags: [] };
+    String(txt || '').replace(/"([^"]*)"?|(\S+)/g, (m, frase, palavra) => {
+      if (frase !== undefined) { const f = semAcento(frase).trim().replace(/\s+/g, ' '); if (f) r.termos.push(f); }
+      else if (palavra.charAt(0) === '#' && palavra.length > 1) r.tags.push(palavra.slice(1).toLowerCase());
+      else r.termos.push(semAcento(palavra));
+      return m;
+    });
+    return r;
+  }
+  // pinta (marca-texto) as palavras buscadas dentro de um texto simples
+  function destacar(caixa, txt) {
+    txt = String(txt || '');
+    const termos = buscaAtual.termos;
+    const chars = Array.from(txt);
+    const norm = chars.map((c) => semAcento(c));
+    if (!termos.length || norm.some((c) => c.length !== 1)) { caixa.textContent = txt; return caixa; }
+    const n = norm.join('');
+    const marcado = new Array(chars.length).fill(false);
+    termos.forEach((t) => { let i = n.indexOf(t); while (t && i >= 0) { for (let k = i; k < i + t.length; k++) marcado[k] = true; i = n.indexOf(t, i + t.length); } });
+    let i = 0;
+    while (i < chars.length) {
+      let j = i; while (j < chars.length && marcado[j] === marcado[i]) j++;
+      const pedaco = chars.slice(i, j).join('');
+      caixa.appendChild(marcado[i] ? el('mark', '', pedaco) : document.createTextNode(pedaco));
+      i = j;
+    }
+    return caixa;
+  }
+  // prévia do texto: se a palavra buscada está mais para o fim, começa um pouco antes dela
+  function trechoCom(txt) {
+    const termos = buscaAtual.termos;
+    if (!termos.length) return txt;
+    const n = semAcento(txt);
+    const pos = Math.min.apply(null, termos.map((t) => { const i = n.indexOf(t); return i < 0 ? Infinity : i; }));
+    if (!isFinite(pos) || pos < 80 || n.length !== txt.length) return txt;
+    const ini = txt.lastIndexOf(' ', pos - 30);
+    return '…' + txt.slice(ini > 0 ? ini + 1 : pos - 30);
+  }
   $('b-limpar').onclick = () => { limparFiltros(); desenhar(); };
 
   // cada palavra da busca precisa aparecer em algum lugar do grifo (sem diferenciar acentos e maiúsculas)
@@ -885,8 +928,11 @@
     return semAcento([g.titulo, plano(g.texto), nomeFonteDe(g), ft ? ft.autor : '', g.link, nomeColecaoDe(g), g.tags, tipoDe(g.tipo)[1]].join(' '));
   }
   function filtrados() {
-    const termos = semAcento(busca).split(/\s+/).filter(Boolean);
+    buscaAtual = lerBusca(busca);
+    const termos = buscaAtual.termos;
     return estado.grifos.filter((g) => {
+      // #tag na busca: a tag do grifo precisa começar com o que foi digitado
+      if (buscaAtual.tags.length && !buscaAtual.tags.every((x) => tagsDe(g).some((t) => t.indexOf(x) === 0 || semAcento(t).indexOf(semAcento(x)) === 0))) return false;
       if (filtroTipo === 'fav' ? !ehFavorito(g) : filtroTipo && g.tipo !== filtroTipo) return false;
       if (filtroColecao === '-' ? g.colecao_id && colecaoPorId(g.colecao_id) : filtroColecao && g.colecao_id !== filtroColecao) return false;
       if (filtroTag && tagsDe(g).indexOf(filtroTag) < 0) return false;
@@ -911,6 +957,13 @@
     sel.appendChild(Object.assign(el('option', '', 'Sem coleção'), { value: '-' }));
     if (filtroColecao && filtroColecao !== '-' && !colecaoPorId(filtroColecao)) filtroColecao = '';
     sel.value = filtroColecao;
+    // tags (as mais usadas primeiro)
+    const tagsTodas = todasAsTags();
+    if (filtroTag && !tagsTodas.some(([t]) => t === filtroTag)) filtroTag = '';
+    const st = $('b-tag'); st.innerHTML = '';
+    st.appendChild(Object.assign(el('option', '', tagsTodas.length ? 'Todas as tags' : 'Nenhuma tag ainda'), { value: '' }));
+    tagsTodas.forEach(([t, n]) => st.appendChild(Object.assign(el('option', '', '#' + t + ' (' + n + ')'), { value: t })));
+    st.value = filtroTag; st.disabled = !tagsTodas.length;
     const algumFiltro = !!(busca.trim() || filtroTipo || filtroColecao || filtroTag);
     $('b-limpar').classList.toggle('escondido', !algumFiltro);
 
@@ -934,7 +987,7 @@
       ul.appendChild(itemGrifo(g));
     });
     // nuvem de tags
-    const tags = todasAsTags();
+    const tags = tagsTodas;
     $('b-rot-tags').classList.toggle('escondido', !tags.length); $('b-tags').classList.toggle('escondido', !tags.length);
     const nb = $('b-tags'); nb.innerHTML = '';
     tags.slice(0, 40).forEach(([t, n]) => {
