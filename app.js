@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VERSAO = '0.3.0';
+  const VERSAO = '0.4.0';
 
   // app travado sem zoom (o iOS ignora user-scalable=no no Safari, então bloqueia o gesto de pinça aqui)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -31,18 +31,21 @@
     // grifos: tipo = nota | citacao | link | ideia. fonte e colecao guardam o nome da época
     // (apagar ou renomear o cadastro depois não muda o passado). tags = "foco, hábitos". favorito = 1 ou 0.
     // criado_em não muda ao editar (é a data do grifo); registrado_em é a data da última alteração.
-    Grifos: ['id', 'tipo', 'titulo', 'texto', 'fonte_id', 'fonte', 'pagina', 'link', 'colecao_id', 'colecao', 'tags', 'favorito', 'criado_em', 'registrado_em'],
+    // pasta_id/pasta (0.4.0) ficam no fim: colunas novas sempre entram no fim, para não desalinhar as linhas antigas
+    Grifos: ['id', 'tipo', 'titulo', 'texto', 'fonte_id', 'fonte', 'pagina', 'link', 'colecao_id', 'colecao', 'tags', 'favorito', 'criado_em', 'registrado_em', 'pasta_id', 'pasta'],
     // fontes: de onde veio o grifo. tipo = livro | artigo | video | podcast | curso | site | outro
     Fontes: ['id', 'titulo', 'tipo', 'autor', 'link', 'registrado_em'],
     // coleções: para separar os assuntos
-    Colecoes: ['id', 'nome', 'registrado_em'],
+    Colecoes: ['id', 'nome', 'registrado_em', 'icone'],
+    // pastas dentro das coleções (um nível só)
+    Pastas: ['id', 'nome', 'colecao_id', 'icone', 'registrado_em'],
     // escolhas da pessoa (chave/valor; vale a linha mais recente de cada chave)
     Preferencias: ['id', 'chave', 'valor', 'registrado_em'],
   };
   // nome da lista no aparelho para cada aba
-  const CHAVES = { Grifos: 'grifos', Fontes: 'fontes', Colecoes: 'colecoes', Preferencias: 'prefs' };
+  const CHAVES = { Grifos: 'grifos', Fontes: 'fontes', Colecoes: 'colecoes', Pastas: 'pastas', Preferencias: 'prefs' };
   const NUMEROS = { Grifos: ['favorito'] };
-  const TEXTOS = { Grifos: ['titulo', 'texto', 'pagina', 'tags'], Fontes: ['titulo', 'autor'], Colecoes: ['nome'] }; // continuam texto mesmo que pareçam número
+  const TEXTOS = { Grifos: ['titulo', 'texto', 'pagina', 'tags'], Fontes: ['titulo', 'autor'], Colecoes: ['nome'], Pastas: ['nome'] }; // continuam texto mesmo que pareçam número
 
   const cfg = window.GRIFO_CONFIG || {};
   const temGoogle = !!cfg.googleClientId; // sem ID do Google, só existe a opção "sem conta"
@@ -417,10 +420,17 @@
     perfil: ['Perfil', 'perfil'],
     'cad-fonte': ['Fontes', 'fonte', 'home', 'cadastro'],
     'cad-colecao': ['Coleções', 'colecao', 'home', 'cadastro'],
+    colecao: ['Coleção', 'colecao', 'biblioteca'],
+    pasta: ['Pasta', 'colecao', 'colecao'],
   };
   // aba do menu que fica acesa em cada tela
   const MENU_DE = (n) => (SECOES[n][2] ? MENU_DE(SECOES[n][2]) : n);
   let secao = guardar.ler('grifo-secao', 'home');
+  // coleção e pasta abertas na Biblioteca
+  let colecaoAtual = guardar.ler('grifo-colecao-aberta', '');
+  let pastaAtual = guardar.ler('grifo-pasta-aberta', '');
+  function abrirColecao(id) { colecaoAtual = id; pastaAtual = ''; guardar.gravar('grifo-colecao-aberta', id); irPara('colecao'); }
+  function abrirPastaTela(id) { pastaAtual = id; guardar.gravar('grifo-pasta-aberta', id); irPara('pasta'); }
   if (!SECOES[secao]) secao = 'home';
 
   function irPara(nome) {
@@ -437,8 +447,16 @@
     if (secao === 'home') $('titulo-secao').innerHTML = '<span class="wordmark">G<span class="simbolo">_</span>rifo</span>';
     else $('titulo-secao').textContent = titulo;
     $('ic-secao').innerHTML = '<svg' + (icone === 'logo' ? ' class="logo"' : '') + '><use href="#i-' + icone + '"/></svg>';
+    // coleção e pasta: título e ícone são os da coleção/pasta aberta
+    if (secao === 'colecao' || secao === 'pasta') {
+      const c = colecaoPorId(colecaoAtual); const p = pastaPorId(pastaAtual);
+      if (!c || (secao === 'pasta' && (!p || p.colecao_id !== c.id))) { irPara(c ? 'colecao' : 'biblioteca'); return; }
+      const alvo = secao === 'pasta' ? p : c;
+      $('titulo-secao').textContent = alvo.nome; document.title = alvo.nome + ' · Grifo';
+      $('ic-secao').innerHTML = svgIcone(secao === 'pasta' ? iconePasta(p) : iconeColecao(c));
+    }
     $('voltar').classList.toggle('escondido', !pai);
-    document.title = secao === 'home' ? 'Grifo' : titulo + ' · Grifo';
+    if (secao !== 'colecao' && secao !== 'pasta') document.title = secao === 'home' ? 'Grifo' : titulo + ' · Grifo';
     $('conteudo').scrollTop = 0;
     desenhar();
   }
@@ -492,7 +510,59 @@
     return box;
   }
 
-  // ---------- Cadastros: fontes e coleções ----------
+  // ---------- Ícones de coleções e pastas (traço fino, como os ícones de projetos) ----------
+  const ICONES = {
+    pasta: '<path d="M3.5 6.5a1 1 0 0 1 1-1h4.8l2 2.2h8.2a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',
+    livro: '<path d="M12 6.5C10 5 7.2 4.5 3.5 4.8v13.6c3.7-.3 6.5.2 8.5 1.6 2-1.4 4.8-1.9 8.5-1.6V4.8C16.8 4.5 14 5 12 6.5zM12 6.5V20"/>',
+    estudos: '<path d="M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5V16c1.5 1.6 3.4 2.4 5.5 2.4s4-.8 5.5-2.4v-4.5M21.5 9.5v5"/>',
+    trabalho: '<rect x="3.5" y="7.5" width="17" height="12" rx="1.8"/><path d="M9 7.5V5.8A1.3 1.3 0 0 1 10.3 4.5h3.4A1.3 1.3 0 0 1 15 5.8v1.7M3.5 12.5h17"/>',
+    ideia: '<path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1v.5h6v-.5c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3.5z"/>',
+    coracao: '<path d="M12 19.5s-7.5-4.4-7.5-10A4 4 0 0 1 12 7.3a4 4 0 0 1 7.5 2.2c0 5.6-7.5 10-7.5 10z"/>',
+    estrela: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+    codigo: '<path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.5 5.5l-3 13"/>',
+    ciencia: '<ellipse cx="12" cy="12" rx="8.5" ry="3.4"/><ellipse cx="12" cy="12" rx="8.5" ry="3.4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="8.5" ry="3.4" transform="rotate(120 12 12)"/>',
+    globo: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5S14.3 18.1 12 20.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/>',
+    musica: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.8" cy="17.5" r="2.3"/><circle cx="16.8" cy="15.5" r="2.3"/>',
+    camera: '<path d="M4.5 8h3l1.5-2.5h6L16.5 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/>',
+    foguete: '<path d="M14 4.5c3-.8 5.3-.6 5.5-.5.1.2.3 2.5-.5 5.5-1 3.5-4 6.2-7 7.5l-3-3c1.3-3 4-6 7.5-7z"/><circle cx="15" cy="9" r="1.5"/><path d="M9 13.5 6 14l-2 2.5 3.5.5M10.5 15l-.5 3 2.5-2-.5-3.5M5 19l2-2"/>',
+    alvo: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+    caneta: '<path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/><path d="m13.5 6.5 4 4"/>',
+    cafe: '<path d="M4.5 9.5h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.5 11h1.3a2.2 2.2 0 0 1 0 4.4h-1.6M8 3.5c-.6 1 .6 1.5 0 2.5M11.5 3.5c-.6 1 .6 1.5 0 2.5"/>',
+    casa: '<path d="M3.5 10.8 12 3.8l8.5 7V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z"/>',
+    viagem: '<path d="M10.5 13.5 4 12l-1-1.5 2-.5 5 1 4-5c1-1.2 3.5-2 4.5-1.5.5 1-.3 3.5-1.5 4.5l-5 4 1 5-.5 2-1.5-1z"/>',
+    conversa: '<path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5h-1.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/>',
+    grafico: '<path d="M4 20.5h16M6.5 17v-5M11 17V7M15.5 17v-7.5M20 17V4.5"/>',
+    ferramenta: '<path d="M14.5 4a4.5 4.5 0 0 0-4.2 6.1L4 16.4 7.6 20l6.3-6.3A4.5 4.5 0 0 0 20 9.5l-2.8 2.8-2.9-.6-.6-2.9L16.5 6a4.5 4.5 0 0 0-2-2z"/>',
+    planta: '<path d="M12 20.5V11M12 11c0-4 2.5-6.5 7-6.5 0 4.5-2.5 7-7 6.5zM12 14c0-3-2-5-5.5-5 0 3.5 2 5.5 5.5 5z"/>',
+    arte: '<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1.3-1.6-1.3-2.8 0-1 .8-1.6 1.8-1.6h2.2a4 4 0 0 0 4-4c0-3.8-3.8-6.9-8.5-6.9z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10.5" cy="7.5" r="1.1"/><circle cx="15" cy="8" r="1.1"/>',
+    calendario: '<rect x="3.5" y="5.5" width="17" height="15" rx="1.8"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>',
+    pessoas: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.5-3.2 2.8-5 6-5s5.5 1.8 6 5M16 5.6a3 3 0 0 1 0 5.8M17.5 14.7c2 .5 3.2 2.1 3.5 4.8"/>',
+    saude: '<path d="M3.5 12h4l2-4.5 3.5 9 2-4.5h5.5"/>',
+  };
+  const NOMES_ICONE = { pasta: 'Pasta', livro: 'Livro', estudos: 'Estudos', trabalho: 'Trabalho', ideia: 'Ideia', coracao: 'Coração', estrela: 'Estrela', codigo: 'Código',
+    ciencia: 'Ciência', globo: 'Mundo', musica: 'Música', camera: 'Fotos', foguete: 'Projeto', alvo: 'Metas', caneta: 'Escrita', cafe: 'Café', casa: 'Casa',
+    viagem: 'Viagem', conversa: 'Conversa', grafico: 'Números', ferramenta: 'Ferramentas', planta: 'Natureza', arte: 'Arte', calendario: 'Agenda', pessoas: 'Pessoas', saude: 'Saúde' };
+  const svgIcone = (nome) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONES[nome] || ICONES.pasta) + '</svg>';
+  // ícone das coleções prontas, para quem já tinha a coleção antes de existir a coluna icone
+  const ICONE_BASE = { 'col-estudos': 'estudos', 'col-trabalho': 'trabalho', 'col-leituras': 'livro', 'col-ideias': 'ideia', 'col-pessoal': 'coracao' };
+  const iconeColecao = (c) => (c && ICONES[c.icone] ? c.icone : (c && ICONE_BASE[c.id]) || 'pasta');
+  const iconePasta = (p) => (p && ICONES[p.icone] ? p.icone : 'pasta');
+  // grade para escolher o ícone (devolve o valor escolhido por ler())
+  function escolherIcone(form, atual) {
+    let valor = ICONES[atual] ? atual : 'pasta';
+    form.appendChild(el('div', 'rotulo-campo', 'Ícone'));
+    const grade = el('div', 'grade-icones'); grade.setAttribute('role', 'radiogroup'); grade.setAttribute('aria-label', 'Ícone');
+    Object.keys(ICONES).forEach((k) => {
+      const b = el('button'); b.type = 'button'; b.innerHTML = svgIcone(k); b.title = NOMES_ICONE[k]; b.setAttribute('aria-label', NOMES_ICONE[k]);
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === valor));
+      b.onclick = () => { valor = k; grade.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); };
+      grade.appendChild(b);
+    });
+    form.appendChild(grade);
+    return () => valor;
+  }
+
+  // ---------- Cadastros: fontes, coleções e pastas ----------
   const TIPOS_FONTE = [['livro', 'Livro'], ['artigo', 'Artigo'], ['video', 'Vídeo'], ['podcast', 'Podcast'], ['curso', 'Curso'], ['site', 'Site'], ['outro', 'Outro']];
   const nomeTipoFonte = (t) => (TIPOS_FONTE.find((x) => x[0] === t) || ['', 'Outro'])[1];
   const nomeFonte = (f) => f.titulo || 'Fonte';
@@ -537,16 +607,46 @@
     'cad-colecao': {
       tabela: 'Colecoes', novo: 'Nova coleção', lista: 'Coleções', item: 'coleção', uso: 'colecao_id',
       legenda: 'Coleções separam os assuntos. Renomear ou apagar uma coleção não muda os grifos que já usaram ela.',
-      nome: (c) => c.nome, detalhe: () => '', ordem: (a, b) => ordenarNome(a, b, (c) => c.nome),
+      nome: (c) => c.nome, icone: iconeColecao,
+      detalhe: (c) => { const n = estado.pastas.filter((p) => p.colecao_id === c.id).length; return n ? n + (n === 1 ? ' pasta' : ' pastas') : ''; },
+      ordem: (a, b) => ordenarNome(a, b, (c) => c.nome),
+      // apagar a coleção apaga as pastas dela (os grifos continuam, com o nome gravado)
+      aoApagar: (c) => estado.pastas.filter((p) => p.colecao_id === c.id).forEach((p) => remover('Pastas', p.id)),
+      avisoApagar: (c) => { const n = estado.pastas.filter((p) => p.colecao_id === c.id).length; return n ? ' As ' + n + ' pasta(s) dela também serão apagadas.' : ''; },
       montar(f, i) {
         const nm = campo(f, 'Nome', 'input', { maxlength: 40, placeholder: 'ex.: Filosofia', required: '', autocomplete: 'off' }, i.nome);
+        const ic = escolherIcone(f, iconeColecao(i.id ? i : null));
         return () => {
-          const v = { nome: nm.value.trim().replace(/\s+/g, ' ') };
+          const v = { nome: nm.value.trim().replace(/\s+/g, ' '), icone: ic() };
           if (!v.nome) { nm.focus(); return 'Dê um nome à coleção'; }
           if (estado.colecoes.some((c) => c.id !== i.id && semAcento(c.nome) === semAcento(v.nome))) { nm.focus(); return 'Essa coleção já existe'; }
           return v;
         };
       },
+    },
+  };
+  // pasta: criada e editada dentro da tela da coleção
+  const CAD_PASTA = {
+    tabela: 'Pastas', novo: 'Nova pasta', item: 'pasta', uso: 'pasta_id', nome: (p) => p.nome,
+    montar(f, i) {
+      const nm = campo(f, 'Nome', 'input', { maxlength: 40, placeholder: 'ex.: Capítulo 1', required: '', autocomplete: 'off' }, i.nome);
+      const col = campo(f, 'Coleção', 'select', { opcoes: estado.colecoes.slice().sort(CADASTROS['cad-colecao'].ordem).map((c) => [c.id, c.nome]) }, i.colecao_id || colecaoAtual);
+      const ic = escolherIcone(f, iconePasta(i));
+      return () => {
+        const v = { nome: nm.value.trim().replace(/\s+/g, ' '), colecao_id: col.value, icone: ic() };
+        if (!v.nome) { nm.focus(); return 'Dê um nome à pasta'; }
+        if (!v.colecao_id) { col.focus(); return 'Escolha a coleção'; }
+        if (estado.pastas.some((p) => p.id !== i.id && p.colecao_id === v.colecao_id && semAcento(p.nome) === semAcento(v.nome))) { nm.focus(); return 'Essa pasta já existe nesta coleção'; }
+        return v;
+      };
+    },
+    // mudou a pasta de coleção: os grifos dela vão junto
+    depoisDeSalvar(p) {
+      const c = colecaoPorId(p.colecao_id);
+      const mudar = estado.grifos.filter((g) => g.pasta_id === p.id && (g.colecao_id !== p.colecao_id || g.pasta !== p.nome))
+        .map((g) => Object.assign({}, g, { colecao_id: p.colecao_id, colecao: c ? c.nome : g.colecao, pasta: p.nome, registrado_em: new Date().toISOString() }));
+      substituirVarios('Grifos', mudar);
+      if (secao === 'pasta' || secao === 'colecao') colecaoAtual = p.colecao_id;
     },
   };
 
@@ -560,8 +660,11 @@
         const apagar = el('button', 'cinza perigo', 'Apagar'); apagar.type = 'button';
         apagar.onclick = () => {
           const n = usoDe(def.uso, item.id);
-          if (!confirm('Apagar ' + def.item + ' "' + def.nome(item) + '"?' + (n ? ' ' + n + ' grifo(s) usam esta ' + def.item + ' e continuam com o nome gravado.' : ''))) return;
-          remover(def.tabela, item.id); fecharFolha(); salvou(primeiraMaiuscula(def.item) + ' apagada');
+          if (!confirm('Apagar ' + def.item + ' "' + def.nome(item) + '"?' + (n ? ' ' + n + ' grifo(s) usam esta ' + def.item + ' e continuam com o nome gravado.' : '') + (def.avisoApagar ? def.avisoApagar(item) : ''))) return;
+          if (def.aoApagar) emLoteDe(() => def.aoApagar(item));
+          remover(def.tabela, item.id); fecharFolha();
+          if (secao === 'pasta' && def === CAD_PASTA) irPara('colecao'); else if ((secao === 'colecao' || secao === 'pasta') && def.tabela === 'Colecoes') irPara('biblioteca');
+          salvou(primeiraMaiuscula(def.item) + ' apagada');
         };
         botoes.appendChild(apagar);
       }
@@ -573,7 +676,10 @@
         if (typeof v === 'string') { avisar(v); return; }
         const novo = Object.assign({ id: editar ? item.id : novoId() }, v, { registrado_em: new Date().toISOString() });
         if (editar) substituirVarios(def.tabela, [novo]); else registrar(def.tabela, novo);
-        fecharFolha(); salvou(editar ? 'Alteração salva' : primeiraMaiuscula(def.item) + ' cadastrada');
+        if (def.depoisDeSalvar) def.depoisDeSalvar(novo);
+        fecharFolha();
+        if (secao === 'colecao' || secao === 'pasta') irPara(secao); // atualiza título e ícone
+        salvou(editar ? 'Alteração salva' : primeiraMaiuscula(def.item) + ' cadastrada');
       };
       c.appendChild(f);
     });
@@ -592,6 +698,7 @@
     itens.forEach((i) => {
       if (def.grupo && def.grupo(i) !== g0) { g0 = def.grupo(i); ul.appendChild(el('li', 'titulo-grupo', g0)); }
       const li = el('li', 'item-clica');
+      if (def.icone) { const ic = el('span', 'ic-tipo'); ic.innerHTML = svgIcone(def.icone(i)); li.appendChild(ic); li.classList.add('com-ic'); }
       const t = el('div', 'item-txt'); t.appendChild(el('span', 'ml', def.nome(i)));
       const d = def.detalhe(i); if (d) t.appendChild(el('small', '', d));
       const n = usoDe(def.uso, i.id);
@@ -615,6 +722,11 @@
   const colecaoPorId = (id) => estado.colecoes.find((c) => c.id === id);
   const nomeFonteDe = (g) => { const f = fontePorId(g.fonte_id); return f ? nomeFonte(f) : g.fonte || ''; };
   const nomeColecaoDe = (g) => { const c = colecaoPorId(g.colecao_id); return c ? c.nome : g.colecao || ''; };
+  const pastaPorId = (id) => (id ? estado.pastas.find((p) => p.id === id) : null);
+  const nomePastaDe = (g) => { const p = pastaPorId(g.pasta_id); return p ? p.nome : g.pasta_id ? g.pasta || '' : ''; };
+  // "Estudos › Capítulo 1"
+  const ondeEsta = (g) => [nomeColecaoDe(g), nomePastaDe(g)].filter(Boolean).join(' › ');
+  const pastasDe = (colecaoId) => estado.pastas.filter((p) => p.colecao_id === colecaoId).sort((a, b) => ordenarNome(a, b, (p) => p.nome));
   const tagsDe = (g) => String(g.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
   // "#Leitura, foco;  hábitos" -> "leitura, foco, hábitos"
   function arrumarTags(txt) {
@@ -650,9 +762,10 @@
     return Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b, 'pt-BR')).map((t) => [t, n[t]]);
   };
 
-  function abrirGrifo(tipoInicial, item) {
+  // pre: { colecao_id, pasta_id } para um grifo novo já dentro de uma coleção/pasta
+  function abrirGrifo(tipoInicial, item, pre) {
     const editar = !!item;
-    item = item || {};
+    item = item || Object.assign({}, pre || {});
     let tipo = item.tipo || tipoInicial || 'nota';
     abrirFolha(editar ? 'Editar grifo' : 'Novo grifo', (c) => {
       const f = el('form', 'formulario'); f.noValidate = true;
@@ -663,7 +776,9 @@
       const duas = el('div', 'duas'); f.appendChild(duas);
       const fonte = campo(duas, 'Fonte', 'select', {});
       const pagina = campo(duas, 'Página ou minuto', 'input', { maxlength: 20, placeholder: 'ex.: 42', autocomplete: 'off' }, item.pagina);
-      const colecao = campo(f, 'Coleção', 'select', {});
+      const duasCol = el('div', 'duas'); f.appendChild(duasCol);
+      const colecao = campo(duasCol, 'Coleção', 'select', {});
+      const pasta = campo(duasCol, 'Pasta', 'select', {});
       const tags = campo(f, 'Tags (separe por vírgula)', 'input', { maxlength: 200, placeholder: 'ex.: hábitos, foco', autocomplete: 'off', autocapitalize: 'none' }, item.tags);
       const sugest = el('div', 'tags'); f.appendChild(sugest);
       const fav = el('label', 'linha-chave'); fav.appendChild(el('span', '', 'Favorito'));
@@ -684,6 +799,16 @@
       }
       opcoes(fonte, estado.fontes.slice().sort(CADASTROS['cad-fonte'].ordem), nomeFonte, item.fonte_id, item.fonte);
       opcoes(colecao, estado.colecoes.slice().sort(CADASTROS['cad-colecao'].ordem), (x) => x.nome, item.colecao_id, item.colecao);
+      // pastas da coleção escolhida
+      function opcoesPasta() {
+        const lista = pastasDe(colecao.value);
+        const atual = pasta.value || (colecao.value === item.colecao_id ? item.pasta_id : '');
+        opcoes(pasta, lista, (x) => x.nome, lista.some((x) => x.id === atual) ? atual : '', '');
+        pasta.options[0].textContent = lista.length ? 'Sem pasta' : 'Sem pastas';
+        pasta.disabled = !lista.length;
+      }
+      colecao.addEventListener('change', () => { pasta.value = ''; opcoesPasta(); });
+      opcoesPasta();
 
       // tags já usadas: toque para incluir
       const usadas = todasAsTags().slice(0, 12);
@@ -732,7 +857,7 @@
         const txt = editor.ler().replace(/\s+$/, '');
         if (!plano(txt) && !tit.value.trim() && !lk) { avisar(tipo === 'citacao' ? 'Copie o trecho grifado' : 'Escreva alguma coisa'); editor.focar(); return; }
         if (txt.length > 10000) { avisar('Texto muito longo (máximo de 10 mil caracteres)'); editor.focar(); return; }
-        const ft = fontePorId(fonte.value); const cl = colecaoPorId(colecao.value);
+        const ft = fontePorId(fonte.value); const cl = colecaoPorId(colecao.value); const ps = pastaPorId(pasta.value);
         const agora = new Date().toISOString();
         const novo = {
           id: editar ? item.id : novoId(), tipo, titulo: tit.value.trim().replace(/\s+/g, ' '), texto: txt,
@@ -741,6 +866,7 @@
           colecao_id: colecao.value, colecao: cl ? cl.nome : (colecao.value && colecao.value === item.colecao_id ? item.colecao : ''),
           tags: arrumarTags(tags.value), favorito: chave.checked ? 1 : 0,
           criado_em: item.criado_em || agora, registrado_em: agora,
+          pasta_id: ps && ps.colecao_id === colecao.value ? ps.id : '', pasta: ps && ps.colecao_id === colecao.value ? ps.nome : '',
         };
         if (editar) substituirVarios('Grifos', [novo]); else registrar('Grifos', novo);
         fecharFolha();
@@ -751,7 +877,12 @@
     });
   }
   $('h-novo').onclick = () => abrirGrifo('nota');
-  $('b-novo').onclick = () => abrirGrifo(['nota', 'citacao', 'link', 'ideia'].indexOf(filtroTipo) >= 0 ? filtroTipo : 'nota');
+  $('b-novo').onclick = () => abrirGrifo(['nota', 'citacao', 'link', 'ideia'].indexOf(filtroTipo) >= 0 ? filtroTipo : 'nota', null, filtroColecao && filtroColecao !== '-' ? { colecao_id: filtroColecao } : null);
+  $('c-novo').onclick = () => abrirGrifo('nota', null, { colecao_id: colecaoAtual });
+  $('p-novo').onclick = () => abrirGrifo('nota', null, { colecao_id: colecaoAtual, pasta_id: pastaAtual });
+  $('c-nova-pasta').onclick = () => abrirCadastro(CAD_PASTA);
+  $('c-editar').onclick = () => { const c = colecaoPorId(colecaoAtual); if (c) abrirCadastro(CADASTROS['cad-colecao'], c); };
+  $('p-editar').onclick = () => { const p = pastaPorId(pastaAtual); if (p) abrirCadastro(CAD_PASTA, p); };
 
   // texto pronto para colar em outro lugar
   function textoParaCopiar(g) {
@@ -796,7 +927,7 @@
       const ft = fontePorId(g.fonte_id); const fonte = nomeFonteDe(g);
       if (fonte) meta.appendChild(el('span', '', 'Fonte: ' + [fonte, ft && ft.autor ? ft.autor : '', g.pagina ? 'p. ' + g.pagina : ''].filter(Boolean).join(' · ')));
       if (g.link) { const a = el('a', '', g.link); a.href = g.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; meta.appendChild(a); }
-      const col = nomeColecaoDe(g); if (col) meta.appendChild(el('span', '', 'Coleção: ' + col));
+      const col = ondeEsta(g); if (col) meta.appendChild(el('span', '', 'Coleção: ' + col));
       meta.appendChild(el('span', '', 'Grifado em ' + dataCurta(dataDe(g))));
       box.appendChild(meta);
       const tg = tagsDe(g);
@@ -826,7 +957,7 @@
     const t = el('div', 'item-txt');
     t.appendChild(destacar(el('span', 'ml' + (g.tipo === 'citacao' && !g.titulo ? ' citacao' : '')), tituloDe(g)));
     if (g.titulo && plano(g.texto)) t.appendChild(destacar(el('span', 'resumo-txt'), trechoCom(plano(g.texto))));
-    const det = [nomeFonteDe(g), g.tipo === 'link' && !nomeFonteDe(g) ? dominio(g.link) : '', nomeColecaoDe(g), dataCurta(dataDe(g))].filter(Boolean).join(' · ');
+    const det = [nomeFonteDe(g), g.tipo === 'link' && !nomeFonteDe(g) ? dominio(g.link) : '', ondeEsta(g), dataCurta(dataDe(g))].filter(Boolean).join(' · ');
     if (det) t.appendChild(el('small', '', det));
     const tg = tagsDe(g);
     if (tg.length) { const b = el('div', 'tags'); tg.slice(0, 4).forEach((x) => b.appendChild(el('span', x === filtroTag || buscaAtual.tags.indexOf(x) >= 0 ? 'tag-ativa' : '', '#' + x))); t.appendChild(b); }
@@ -925,7 +1056,7 @@
   // cada palavra da busca precisa aparecer em algum lugar do grifo (sem diferenciar acentos e maiúsculas)
   function textoDeBusca(g) {
     const ft = fontePorId(g.fonte_id);
-    return semAcento([g.titulo, plano(g.texto), nomeFonteDe(g), ft ? ft.autor : '', g.link, nomeColecaoDe(g), g.tags, tipoDe(g.tipo)[1]].join(' '));
+    return semAcento([g.titulo, plano(g.texto), nomeFonteDe(g), ft ? ft.autor : '', g.link, nomeColecaoDe(g), nomePastaDe(g), g.tags, tipoDe(g.tipo)[1]].join(' '));
   }
   function filtrados() {
     buscaAtual = lerBusca(busca);
@@ -961,10 +1092,11 @@
     const tagsTodas = todasAsTags();
     if (filtroTag && !tagsTodas.some(([t]) => t === filtroTag)) filtroTag = '';
     const st = $('b-tag'); st.innerHTML = '';
-    st.appendChild(Object.assign(el('option', '', tagsTodas.length ? 'Todas as tags' : 'Nenhuma tag ainda'), { value: '' }));
+    st.appendChild(Object.assign(el('option', '', tagsTodas.length ? 'Todas as tags' : 'Sem tags'), { value: '' }));
     tagsTodas.forEach(([t, n]) => st.appendChild(Object.assign(el('option', '', '#' + t + ' (' + n + ')'), { value: t })));
     st.value = filtroTag; st.disabled = !tagsTodas.length;
     const algumFiltro = !!(busca.trim() || filtroTipo || filtroColecao || filtroTag);
+    desenharColecoesBiblioteca(!algumFiltro && estado.colecoes.length > 0);
     $('b-limpar').classList.toggle('escondido', !algumFiltro);
 
     const lista = filtrados();
@@ -995,6 +1127,60 @@
       b.onclick = () => { filtroTag = filtroTag === t ? '' : t; desenhar(); $('conteudo').scrollTop = 0; window.scrollTo(0, 0); };
       nb.appendChild(b);
     });
+  }
+
+  // ---------- Coleções e pastas (dentro da Biblioteca) ----------
+  // cartão de coleção ou pasta: ícone, nome e quantos grifos tem
+  function cartaoPasta(icone, nome, detalhe, aoTocar) {
+    const b = el('button', 'cartao-pasta'); b.type = 'button';
+    const ic = el('span', 'cp-ic'); ic.innerHTML = svgIcone(icone); b.appendChild(ic);
+    b.appendChild(el('span', 'cp-nome', nome));
+    b.appendChild(el('small', '', detalhe));
+    b.onclick = aoTocar;
+    return b;
+  }
+  const qtdGrifos = (n) => (n === 1 ? '1 grifo' : n + ' grifos');
+  function desenharColecoesBiblioteca(mostrar) {
+    const grade = $('b-colecoes');
+    $('b-rot-colecoes').classList.toggle('escondido', !mostrar); grade.classList.toggle('escondido', !mostrar);
+    if (!mostrar) return;
+    grade.innerHTML = '';
+    estado.colecoes.slice().sort(CADASTROS['cad-colecao'].ordem).forEach((c) => {
+      const n = estado.grifos.filter((g) => g.colecao_id === c.id).length; const np = pastasDe(c.id).length;
+      grade.appendChild(cartaoPasta(iconeColecao(c), c.nome, qtdGrifos(n) + (np ? ' · ' + np + (np === 1 ? ' pasta' : ' pastas') : ''), () => abrirColecao(c.id)));
+    });
+    const nova = el('button', 'cartao-pasta novo'); nova.type = 'button';
+    const ic = el('span', 'cp-ic'); ic.innerHTML = '<svg><use href="#i-mais"/></svg>'; nova.appendChild(ic); nova.appendChild(el('span', 'cp-nome', 'Nova coleção'));
+    nova.onclick = () => abrirCadastro(CADASTROS['cad-colecao']);
+    grade.appendChild(nova);
+  }
+  function listaDeGrifos(box, lista, vazio) {
+    box.innerHTML = '';
+    if (!lista.length) { box.appendChild(el('section', 'card vazio-card', vazio)); return; }
+    const s = el('section', 'card card-lista'); const ul = el('ul'); s.appendChild(ul); box.appendChild(s);
+    lista.slice().sort(ordemGrifo).forEach((g) => ul.appendChild(itemGrifo(g)));
+  }
+  function desenharColecao() {
+    const c = colecaoPorId(colecaoAtual); if (!c) return;
+    buscaAtual = { termos: [], tags: [] };
+    const pastas = pastasDe(c.id);
+    const grade = $('c-pastas'); grade.innerHTML = '';
+    pastas.forEach((p) => grade.appendChild(cartaoPasta(iconePasta(p), p.nome, qtdGrifos(estado.grifos.filter((g) => g.pasta_id === p.id).length), () => abrirPastaTela(p.id))));
+    const nova = el('button', 'cartao-pasta novo'); nova.type = 'button';
+    const ic = el('span', 'cp-ic'); ic.innerHTML = '<svg><use href="#i-mais"/></svg>'; nova.appendChild(ic); nova.appendChild(el('span', 'cp-nome', 'Nova pasta'));
+    nova.onclick = () => abrirCadastro(CAD_PASTA);
+    grade.appendChild(nova);
+    const ids = {}; pastas.forEach((p) => { ids[p.id] = 1; });
+    const soltos = estado.grifos.filter((g) => g.colecao_id === c.id && !ids[g.pasta_id]);
+    $('c-rot-lista').textContent = pastas.length ? 'Fora das pastas' : 'Grifos';
+    listaDeGrifos($('c-lista'), soltos, pastas.length ? 'Todos os grifos desta coleção estão nas pastas.' : 'Nenhum grifo nesta coleção ainda.');
+  }
+  function desenharPasta() {
+    const p = pastaPorId(pastaAtual); if (!p) return;
+    buscaAtual = { termos: [], tags: [] };
+    const c = colecaoPorId(p.colecao_id);
+    $('p-caminho').textContent = (c ? c.nome : '') + ' › ' + p.nome;
+    listaDeGrifos($('p-lista'), estado.grifos.filter((g) => g.pasta_id === p.id), 'Nenhum grifo nesta pasta ainda.');
   }
 
   // ---------- Perfil ----------
@@ -1129,6 +1315,8 @@
     else if (secao === 'biblioteca') desenharBiblioteca();
     else if (secao === 'perfil') desenharPerfil();
     else if (CADASTROS[secao]) desenharCadastro();
+    else if (secao === 'colecao') desenharColecao();
+    else if (secao === 'pasta') desenharPasta();
   }
 
   document.addEventListener('visibilitychange', () => {

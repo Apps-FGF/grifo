@@ -30,6 +30,7 @@ Mesma base do G/inga e do G+iro: PWA em HTML/CSS/JS puro, sem build, sem servido
 
 - **Novo campo num grifo**: coluna em `TABELAS.Grifos`, campo em `abrirGrifo()`, exibição em `abrirLeitura()`/`itemGrifo()`, busca em `textoDeBusca()`.
 - **Novo cadastro**: aba em `TABELAS` e `CHAVES`, entrada em `CADASTROS` e em `SECOES`, botão na grade do Início.
+- **Pastas e ícones**: `ICONES`, `escolherIcone()`, `CAD_PASTA`, telas `colecao` e `pasta` (`desenharColecao()`, `desenharPasta()`) no `app.js`.
 - **Busca**: `lerBusca()` (palavras, "frases" e #tags), `filtrados()` e `destacar()` (marca-texto nas palavras achadas) no `app.js`.
 - **Nova opção de formatação**: botão em `BOTOES` e ação em `ACOES` (`texto-rico.js`), leitura em `paraHtml()`/`inline()` e gravação em `paraMarkdown()`/`inlineMd()`.
 - **Nova tela**: bloco `data-secao` no `index.html`, entrada em `SECOES`, função `desenharX()` chamada em `desenhar()`.

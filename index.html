@@ -155,10 +155,30 @@
     </div>
     <button class="link escondido limpar-filtros" type="button" id="b-limpar">Limpar filtros</button>
     <button class="primario largo com-icone espaco-cima" type="button" id="b-novo"><svg><use href="#i-mais"/></svg>Novo grifo</button>
+    <div class="rotulo escondido" id="b-rot-colecoes">Coleções</div>
+    <div class="grade-pastas escondido" id="b-colecoes"></div>
     <p class="contagem" id="b-contagem"></p>
     <div id="b-lista"></div>
     <div class="rotulo escondido" id="b-rot-tags">Tags</div>
     <div class="tags nuvem escondido" id="b-tags"></div>
+  </div>
+
+  <!-- ===== Coleção aberta: pastas e grifos fora das pastas ===== -->
+  <div data-secao="colecao" class="escondido">
+    <button class="primario largo com-icone" type="button" id="c-novo"><svg><use href="#i-mais"/></svg>Novo grifo nesta coleção</button>
+    <div class="rotulo">Pastas <button class="link" type="button" id="c-editar">Editar coleção</button></div>
+    <div class="grade-pastas" id="c-pastas"></div>
+    <button class="escondido" type="button" id="c-nova-pasta"></button>
+    <div class="rotulo" id="c-rot-lista">Grifos</div>
+    <div id="c-lista"></div>
+  </div>
+
+  <!-- ===== Pasta aberta ===== -->
+  <div data-secao="pasta" class="escondido">
+    <p class="muted pequeno caminho" id="p-caminho"></p>
+    <button class="primario largo com-icone" type="button" id="p-novo"><svg><use href="#i-mais"/></svg>Novo grifo nesta pasta</button>
+    <div class="rotulo">Grifos <button class="link" type="button" id="p-editar">Editar pasta</button></div>
+    <div id="p-lista"></div>
   </div>
 
   <!-- ===== Cadastros (fontes e coleções) ===== -->
