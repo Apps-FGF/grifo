@@ -24,7 +24,7 @@ Tudo organizado por **fonte**, **coleção** e **tags**, e encontrado pela **bus
 | Entrar | Google (dados no Drive) ou sem conta (nome + PIN, dados no aparelho) |
 | Boas-vindas | Apresenta grifos, fontes, coleções e biblioteca (só no primeiro acesso) |
 | Início | Números do acervo, botão Novo grifo, "Para relembrar", últimos grifos, atalhos para Fontes e Coleções |
-| Biblioteca | Busca, filtros por tipo, favoritos, coleção e tag, lista por mês, nuvem de tags |
+| Biblioteca | Busca por palavra-chave (com "frase exata" e #tag), filtros por tipo, favoritos, tag e coleção, palavras encontradas com marca-texto, lista por mês, nuvem de tags (0.3.0) |
 | Leitura | Grifo inteiro e formatado, Favoritar, Copiar, Editar, marcar tarefas |
 | Formulário do grifo | Tipo, link, título, fonte e página, coleção, tags, favorito e, por último, o texto com a barra de formatação (0.2.0) |
 | Fontes / Coleções | Cadastros |

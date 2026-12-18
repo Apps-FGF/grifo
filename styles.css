@@ -796,3 +796,11 @@ button.cinza.perigo { color: var(--danger); }
 .leitura .corpo.corpo-rico { white-space: normal; }
 .leitura blockquote.corpo.corpo-rico blockquote { border-left-color: var(--borda-forte); }
 .relembrar .corpo.corpo-rico { white-space: normal; display: block; max-height: 9.5em; overflow: hidden; }
+
+/* ===== busca da Biblioteca (0.3.0) ===== */
+.dica-busca { margin: -4px 4px 12px; line-height: 1.4; }
+.filtros-duas { margin-bottom: 4px; }
+.filtros-duas select:disabled { opacity: .55; }
+.limpar-filtros { display: block; margin: 6px 4px 0; font-size: 14px; }
+li.grifo mark { background: #4a7bf759; color: inherit; border-radius: 3px; padding: 0 1px; }
+.tags span.tag-ativa { background: var(--accent); color: #0b0b0c; }

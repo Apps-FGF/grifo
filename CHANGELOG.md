@@ -2,6 +2,13 @@
 
 Todas as mudanças do G_rifo, por versão. A versão aparece no Perfil e no nome do cache do `sw.js`.
 
+## 0.3.0 · 18/12/2026
+
+- Biblioteca: campo de **busca por palavra-chave** (título, texto, fonte, autor, tags e link), sem diferenciar acentos e maiúsculas.
+- Busca por frase exata entre "aspas" e por `#tag` direto no campo (vale o começo da tag: `#est` acha `#estudo`).
+- Filtro de **tag** no topo, ao lado do filtro de coleção (as tags mais usadas primeiro, com a quantidade).
+- As palavras encontradas aparecem com marca-texto na lista, e a prévia do texto começa perto delas.
+
 ## 0.2.0 · 18/12/2026
 
 - Início com um botão só, **Novo grifo** (o tipo é escolhido no formulário), no lugar de Nota e Grifar.
