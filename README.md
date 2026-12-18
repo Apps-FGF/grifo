@@ -8,7 +8,7 @@ O G_rifo usa a mesma base do G/inga ([apps-fgf/ginga](https://github.com/apps-fg
 
 ## Como funciona
 
-- App instalável (PWA) em HTML/CSS/JS puro, sem build, publicado pelo GitHub Pages a partir do branch `gh-pages`.
+- App instalável (PWA) em HTML/CSS/JS puro, sem build, publicado pelo GitHub Pages a partir do branch `main` (no G/inga e no G+iro é o `gh-pages`).
 - **Sem servidor e sem banco central.** Duas formas de entrar:
   - **Google**: os dados ficam numa planilha "Grifo - dados" no Google Drive da pessoa. Permissão pedida: só `drive.file`.
   - **Sem conta**: nome + PIN, dados só no navegador do aparelho (`localStorage`, chave `grifo-local-<id>`), com backup e restauração em `.json`.
