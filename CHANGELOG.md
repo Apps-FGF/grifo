@@ -2,6 +2,16 @@
 
 Todas as mudanças do G_rifo, por versão. A versão aparece no Perfil e no nome do cache do `sw.js`.
 
+## 0.4.0 · 18/12/2026
+
+- **Pastas dentro das coleções** (um nível: Coleção › Pasta › grifos).
+- **Ícones** para coleções e pastas, escolhidos numa grade de 26 ícones de traço fino. As coleções prontas já vêm com ícone (Estudos, Trabalho, Leituras, Ideias, Pessoal).
+- Biblioteca mostra as coleções em cartões com ícone, quantidade de grifos e de pastas. Tocar abre a coleção, com as pastas e os grifos fora das pastas; tocar na pasta abre os grifos dela.
+- "Novo grifo nesta coleção/pasta" já vem com a coleção e a pasta escolhidas. No formulário, Coleção e Pasta ficam lado a lado.
+- Mudar uma pasta de coleção leva os grifos dela junto. Apagar uma coleção apaga as pastas dela (os grifos ficam, com o nome gravado).
+- A busca também procura no nome da pasta. A leitura e a lista mostram "Coleção › Pasta".
+- Planilha: aba nova `Pastas`; colunas novas no fim de `Grifos` (`pasta_id`, `pasta`) e de `Colecoes` (`icone`).
+
 ## 0.3.0 · 18/12/2026
 
 - Biblioteca: campo de **busca por palavra-chave** (título, texto, fonte, autor, tags e link), sem diferenciar acentos e maiúsculas.

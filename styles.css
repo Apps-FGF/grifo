@@ -804,3 +804,26 @@ button.cinza.perigo { color: var(--danger); }
 .limpar-filtros { display: block; margin: 6px 4px 0; font-size: 14px; }
 li.grifo mark { background: #4a7bf759; color: inherit; border-radius: 3px; padding: 0 1px; }
 .tags span.tag-ativa { background: var(--accent); color: #0b0b0c; }
+
+/* ===== coleções e pastas com ícones (0.4.0) ===== */
+.grade-pastas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+@media (min-width: 820px) { .grade-pastas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cartao-pasta { background: var(--card); border: 1px solid var(--borda); color: var(--text); border-radius: 16px; padding: 14px; text-align: left;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; font-weight: 500; }
+.cartao-pasta:hover { border-color: var(--borda-forte); }
+.cartao-pasta .cp-ic { width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.cartao-pasta .cp-ic svg { width: 22px; height: 22px; }
+.cartao-pasta .cp-nome { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.cartao-pasta small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.cartao-pasta.novo { border-style: dashed; background: none; justify-content: center; color: var(--muted); }
+.cartao-pasta.novo .cp-ic { background: var(--card-2); color: var(--muted); }
+.rotulo button.link { font-size: 14px; }
+.caminho { margin: -8px 4px 14px; }
+.grade-icones { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.grade-icones button { background: var(--campo); border: 1px solid var(--borda); color: #c7c7cc; aspect-ratio: 1; padding: 0; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; min-width: 0; }
+.grade-icones button svg { width: 22px; height: 22px; }
+.grade-icones button[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.ic-secao > svg[viewBox="0 0 24 24"] { width: 34px; height: 34px; }
+li.com-ic { justify-content: flex-start; }
+li.com-ic .item-txt { flex: 1; }

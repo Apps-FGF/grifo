@@ -4,12 +4,16 @@ Definidos em `TABELAS` no `app.js`. No modo Google, cada tabela é uma aba da pl
 
 | Aba | Colunas |
 | --- | --- |
-| `Grifos` | id, tipo, titulo, texto, fonte_id, fonte, pagina, link, colecao_id, colecao, tags, favorito, criado_em, registrado_em |
+| `Grifos` | id, tipo, titulo, texto, fonte_id, fonte, pagina, link, colecao_id, colecao, tags, favorito, criado_em, registrado_em, pasta_id, pasta |
 | `Fontes` | id, titulo, tipo, autor, link, registrado_em |
-| `Colecoes` | id, nome, registrado_em |
+| `Colecoes` | id, nome, registrado_em, icone |
+| `Pastas` | id, nome, colecao_id, icone, registrado_em |
 | `Preferencias` | id, chave, valor, registrado_em |
 
 ## Regras
+
+- **Colunas novas entram sempre no fim da aba.** O app lê as linhas pela posição das colunas; inserir no meio desalinharia as linhas antigas.
+- Pastas (0.4.0): um nível só, dentro de uma coleção. `pasta` guarda o nome da época, como `colecao`. `icone` é um dos nomes de `ICONES` no `app.js` (vazio = ícone padrão; as coleções prontas têm ícone próprio).
 
 - `tipo` do grifo: `nota`, `citacao`, `link` ou `ideia`.
 - `tipo` da fonte: `livro`, `artigo`, `video`, `podcast`, `curso`, `site` ou `outro`.
