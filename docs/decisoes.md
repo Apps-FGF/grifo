@@ -15,3 +15,4 @@
 | 18/12/2026 | (0.3.0) Busca por palavra-chave e filtro de tag no topo da Biblioteca | Pedido do Fernando. O mesmo campo aceita "frase exata" e #tag, e as palavras achadas ficam com marca-texto |
 | 18/12/2026 | (0.4.0) Pastas dentro das coleções, um nível só, com ícones | Ideia do Fernando. Um nível mantém a navegação curta no iPhone; tags cobrem o resto. Ícones de traço fino em azul, como a marca pede |
 | 18/12/2026 | Botões principais com texto preto sobre o azul | Contraste maior que branco sobre `#4a7bf7`; mesmo padrão do G/inga e G+iro |
+| 20/12/2026 | (0.5.0) Tags em chips, o espaço fecha a tag | Pedido do Fernando, igual ao campo de tags dos outros apps da família. Tag nova fica com uma palavra só; o formato guardado (separado por vírgula) não muda |
