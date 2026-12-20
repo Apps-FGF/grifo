@@ -2,6 +2,12 @@
 
 Todas as mudanças do G_rifo, por versão. A versão aparece no Perfil e no nome do cache do `sw.js`.
 
+## 0.5.0 · 20/12/2026
+
+- **Tags em chips**: o espaço já fecha a tag (vírgula, `#` e Enter também). Cada tag vira um chip com × para tirar; apagar com o campo vazio tira a última.
+- As tags já usadas aparecem embaixo do campo e vão sendo filtradas pelo que você digita; tocar inclui.
+- Tags antigas com espaço no meio continuam valendo. A planilha não muda.
+
 ## 0.4.0 · 18/12/2026
 
 - **Pastas dentro das coleções** (um nível: Coleção › Pasta › grifos).

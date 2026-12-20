@@ -827,3 +827,16 @@ li.grifo mark { background: #4a7bf759; color: inherit; border-radius: 3px; paddi
 .ic-secao > svg[viewBox="0 0 24 24"] { width: 34px; height: 34px; }
 li.com-ic { justify-content: flex-start; }
 li.com-ic .item-txt { flex: 1; }
+
+/* ===== tags em chips (0.5.0) ===== */
+.formulario .campo-tags { display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: #c7c7cc; font-weight: 500; }
+.caixa-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px;
+  border: 1px solid var(--borda); border-radius: 12px; background: var(--campo); cursor: text; }
+.caixa-tags:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #4a7bf733; }
+.caixa-tags input { flex: 1 1 80px; width: auto; min-width: 80px; border: 0; padding: 4px 2px; background: transparent; box-shadow: none; }
+.caixa-tags input:focus { box-shadow: none; }
+.chip-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 99px; padding: 3px 4px 3px 11px; }
+.chip-tag button { background: none; border: 0; color: var(--accent); font-size: 18px; line-height: 1; padding: 0 6px; opacity: .8; }
+.sugestoes-tags { margin-top: -4px; }
+.sugestoes-tags button { font-size: 14px; color: var(--muted); background: transparent; border: 1px solid var(--borda); padding: 4px 11px; }

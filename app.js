@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  const VERSAO = '0.4.0';
+  const VERSAO = '0.5.0';
 
   // app travado sem zoom (o iOS ignora user-scalable=no no Safari, então bloqueia o gesto de pinça aqui)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
@@ -737,6 +737,58 @@
     });
     return r.join(', ');
   }
+  // campo de tags em "chips": o espaço (ou vírgula, ou Enter) fecha a tag.
+  // Tags antigas com espaço no meio continuam valendo. Guarda como "foco, hábitos".
+  function campoTags(form, valor) {
+    const l = el('div', 'campo-tags'); l.appendChild(el('span', '', 'Tags (opcional)')); // div, não label: o toque no rótulo não pode acionar o ×
+    const caixa = el('div', 'caixa-tags'); l.appendChild(caixa);
+    const entrada = el('input'); caixa.appendChild(entrada);
+    Object.assign(entrada, { type: 'text', maxLength: 30, autocomplete: 'off', spellcheck: false });
+    entrada.setAttribute('autocapitalize', 'none'); entrada.setAttribute('autocorrect', 'off');
+    entrada.setAttribute('enterkeyhint', 'done'); entrada.setAttribute('aria-label', 'Nova tag');
+    form.appendChild(l);
+    const sugest = el('div', 'tags sugestoes-tags'); form.appendChild(sugest);
+    let lista = tagsDe({ tags: arrumarTags(valor) });
+    const usadas = todasAsTags().map(([t]) => t);
+    const limpa = (t) => String(t || '').replace(/[#,;\s]+/g, '').toLowerCase().slice(0, 30);
+    function incluir(t) { t = limpa(t); if (t && lista.indexOf(t) < 0) lista.push(t); }
+    function desenhar() {
+      // tira só os chips: o campo de digitação fica no lugar (não perde o foco nem fecha o teclado)
+      Array.from(caixa.querySelectorAll('.chip-tag')).forEach((c) => c.remove());
+      lista.forEach((t, i) => {
+        const c = el('span', 'chip-tag', '#' + t);
+        const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Tirar a tag ' + t);
+        x.onclick = (e) => { e.preventDefault(); lista.splice(i, 1); desenhar(); entrada.focus(); };
+        c.appendChild(x); caixa.insertBefore(c, entrada);
+      });
+      entrada.placeholder = lista.length ? '' : 'ex.: foco hábitos';
+      // sugestões: as mais usadas que ainda não estão; filtra pelo que está sendo digitado
+      sugest.innerHTML = '';
+      const dig = semAcento(limpa(entrada.value));
+      usadas.filter((t) => lista.indexOf(t) < 0 && (!dig || semAcento(t).indexOf(dig) === 0)).slice(0, 12).forEach((t) => {
+        const b = el('button', '', '#' + t); b.type = 'button';
+        b.onclick = () => { incluir(t); entrada.value = ''; desenhar(); };
+        sugest.appendChild(b);
+      });
+      sugest.classList.toggle('escondido', !sugest.children.length);
+    }
+    function fechar() { if (limpa(entrada.value)) { incluir(entrada.value); entrada.value = ''; desenhar(); } }
+    entrada.addEventListener('input', () => {
+      const v = entrada.value;
+      if (/[\s,;#]/.test(v.slice(1))) {
+        const partes = v.split(/[\s,;#]+/); const resto = /[\s,;#]$/.test(v) ? '' : partes.pop();
+        partes.forEach(incluir); entrada.value = resto; desenhar();
+      } else desenhar(); // só atualiza as sugestões
+    });
+    entrada.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); fechar(); }
+      else if (e.key === 'Backspace' && !entrada.value && lista.length) { e.preventDefault(); lista.pop(); desenhar(); }
+    });
+    entrada.addEventListener('blur', () => setTimeout(fechar, 150));
+    caixa.addEventListener('click', (e) => { if (e.target === caixa) entrada.focus(); });
+    desenhar();
+    return { valor: () => { fechar(); return lista.join(', '); } };
+  }
   // aceita "site.com/x" e devolve "https://site.com/x"; só http e https
   function arrumarLink(txt) {
     let t = String(txt || '').trim();
@@ -779,8 +831,7 @@
       const duasCol = el('div', 'duas'); f.appendChild(duasCol);
       const colecao = campo(duasCol, 'Coleção', 'select', {});
       const pasta = campo(duasCol, 'Pasta', 'select', {});
-      const tags = campo(f, 'Tags (separe por vírgula)', 'input', { maxlength: 200, placeholder: 'ex.: hábitos, foco', autocomplete: 'off', autocapitalize: 'none' }, item.tags);
-      const sugest = el('div', 'tags'); f.appendChild(sugest);
+      const tags = campoTags(f, item.tags);
       const fav = el('label', 'linha-chave'); fav.appendChild(el('span', '', 'Favorito'));
       const chave = el('input', 'chave'); chave.type = 'checkbox'; chave.checked = ehFavorito(item); fav.appendChild(chave); f.appendChild(fav);
       const dica = el('div', 'muted pequeno dica-campo'); f.appendChild(dica);
@@ -810,20 +861,6 @@
       colecao.addEventListener('change', () => { pasta.value = ''; opcoesPasta(); });
       opcoesPasta();
 
-      // tags já usadas: toque para incluir
-      const usadas = todasAsTags().slice(0, 12);
-      function desenharSugestoes() {
-        sugest.innerHTML = '';
-        const ja = tagsDe({ tags: arrumarTags(tags.value) });
-        usadas.filter(([t]) => ja.indexOf(t) < 0).forEach(([t]) => {
-          const b = el('button', '', '+ ' + t); b.type = 'button';
-          b.onclick = () => { tags.value = arrumarTags(tags.value + ', ' + t).replace(/, /g, ', '); desenharSugestoes(); };
-          sugest.appendChild(b);
-        });
-        sugest.classList.toggle('escondido', !sugest.children.length);
-      }
-      tags.addEventListener('change', desenharSugestoes);
-      desenharSugestoes();
 
       function ajustar() {
         const d = tipoDe(tipo);
@@ -864,7 +901,7 @@
           fonte_id: fonte.value, fonte: ft ? nomeFonte(ft) : (fonte.value && fonte.value === item.fonte_id ? item.fonte : ''),
           pagina: tipo === 'citacao' || pagina.value.trim() ? pagina.value.trim() : '', link: lk,
           colecao_id: colecao.value, colecao: cl ? cl.nome : (colecao.value && colecao.value === item.colecao_id ? item.colecao : ''),
-          tags: arrumarTags(tags.value), favorito: chave.checked ? 1 : 0,
+          tags: tags.valor(), favorito: chave.checked ? 1 : 0,
           criado_em: item.criado_em || agora, registrado_em: agora,
           pasta_id: ps && ps.colecao_id === colecao.value ? ps.id : '', pasta: ps && ps.colecao_id === colecao.value ? ps.nome : '',
         };

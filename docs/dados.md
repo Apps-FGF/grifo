@@ -21,7 +21,7 @@ Definidos em `TABELAS` no `app.js`. No modo Google, cada tabela é uma aba da pl
 - `texto`: em **Markdown** (desde a 0.2.0), para continuar legível na planilha:
   `**negrito**`, `*itálico*`, `++sublinhado++`, `==marca-texto==`, `` `código` ``, `[texto](https://link)`, `{azul}texto{/azul}` (cores: azul, celeste, cinza, vermelho);
   linhas `# título`, `## subtítulo`, `- item`, `1. item`, `- [ ] tarefa`, `- [x] feita`, `> citação`, `---` e blocos entre ```` ``` ````. Caracteres especiais digitados como texto vão escapados com `\`. Textos da 0.1.0 (sem marcação) continuam iguais.
-- `tags`: texto em minúsculas separado por vírgula (`hábitos, foco`). O app tira `#`, espaços e repetidas.
+- `tags`: texto em minúsculas separado por vírgula (`hábitos, foco`). O app tira `#`, espaços e repetidas. Desde a 0.5.0 o campo é em chips e o espaço separa as tags, então tags novas são uma palavra só; as antigas com espaço continuam valendo.
 - `favorito`: `1` ou `0`.
 - `criado_em`: data do grifo, não muda ao editar. `registrado_em`: data da última alteração (editar = apagar a linha antiga e incluir a nova).
 - `link`: sempre `http`/`https`; o app completa `https://` quando falta.
